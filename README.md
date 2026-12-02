@@ -1,7 +1,7 @@
 # Agentkit SDK, CLI and MCP
 
-Manage Agentkit agents, knowledge sources, settings, email inboxes and API conversations from
-Node.js. The package exports an ESM SDK, the `agentkit` executable and the `agentkit-mcp`
+[Agentkit](https://agentkit.ai/) builds AI chatbots for websites and customer support.
+Use this SDK and CLI to manage agents, knowledge sources, settings, email inboxes and API conversations from Node.js. The package exports an ESM SDK, the `agentkit` executable and the `agentkit-mcp`
 executable. Node 22+ is required. The SDK import does not load Commander; the combined package installs
 Commander for the CLI.
 
