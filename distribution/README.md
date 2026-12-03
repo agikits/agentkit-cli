@@ -57,46 +57,9 @@ files do not meet the hosted ChatGPT submission requirement.
 
 ## MCP Registry
 
-`server.json` is the finalized identity candidate for `io.github.agikits/agentkit`
-and `@agikits/agentkit@0.3.0`. It is **not published**. Its namespace still needs
-verification by `mcp-publisher` and the repository URL must exist publicly.
-`server.json.template` remains a generic template with deliberate placeholders.
-Do not publish that template. [The Registry quickstart](https://modelcontextprotocol.io/registry/quickstart)
-requires a verified namespace, a published package, and `mcpName` in package.json
-matching the registry name. The package declares
-`"mcpName": "io.github.agikits/agentkit"`. No remote endpoint is listed here.
+The [official registry record](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.agikits%2Fagentkit/versions/latest) publishes the npm launcher under `io.github.agikits/agentkit`. Version 0.5.2 was first published on December 3, 2026. For a later release, update `server.json` alongside the package version. After npm publication, dispatch the [registry workflow](../.github/workflows/mcp-registry.yml) on main. It authenticates with GitHub Actions OIDC and validates the name, version, package and website before publication.
 
-The [official schema](https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json)
-has no dedicated executable override. The candidate uses `runtimeHint: "npx"`
-and a fixed `mcp` package argument. The package's default `agentkit` executable
-provides this subcommand using the same MCP implementation as `agentkit-mcp`.
-After 0.3.0 is published to npm, launch it with:
-
-```sh
-npx --yes @agikits/agentkit@0.3.0 mcp
-```
-
-This uses npm's inferred `agentkit` bin and selects MCP mode explicitly.
-[npm documents binary inference](https://docs.npmjs.com/cli/v11/commands/npx/).
-The candidate does not supply `--yes` or repeat the package spec in metadata.
-The [Registry maintainer's guidance](https://github.com/modelcontextprotocol/registry/issues/650)
-leaves default runtime and package inference to clients. Before publication,
-exercise discovery and launch in each supported registry client. Metadata
-validation does not establish publication or client approval.
-
-The metadata passed the official JSON Schema check on 2026-10-12 using Ajv
-with format validation. The candidate's name, package identity and version match
-`package.json`. The namespace verification remains a publishing prerequisite.
-Both compatibility manifests resolve to existing local MCP config files with
-`command: "agentkit-mcp"`, no write flag and no embedded credential. These checks
-do not replace loading and calling a tool in the actual applications.
-
-Both local plugin manifests use documented compatibility formats. Cursor's
-`mcpServers` path is an accepted field and resolves from the plugin root. OpenAI
-continues to support `.codex-plugin/plugin.json` plus `.mcp.json`. These are not
-portable Agent Plugins manifests, which require a root `$schema` declaration and
-explicit `type: "stdio"`. Their existing installed binary launcher needs no
-credential value and enables no write flag.
+The launcher uses npm's inferred binary with the positional argument `mcp`. A user can supply `AGENTKIT_API_KEY` or sign in through the CLI. The [hosted connector](../plugins/agentkit/README.md) uses OAuth and a separate HTTPS endpoint.
 
 ## Glama submission
 

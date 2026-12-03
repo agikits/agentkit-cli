@@ -313,9 +313,19 @@ Hosting options added in 0.4.0:
 - The `AgentkitClient` returned by `createClient` accepts `fetch`, so a host can
   dispatch API calls in-process instead of over the network.
 
-Local [Codex and Cursor plugin files](distribution/README.md) are included.
-Registry and marketplace submissions require published artifacts and real-client
-checks. These files do not represent accepted listings.
+### Client directories and installs
+
+The [official MCP Registry record](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.agikits%2Fagentkit/versions/latest) describes the published npm launcher. To use the hosted OAuth connector in Claude Code or Cursor, follow the [plugin installation guide](plugins/agentkit/README.md).
+
+### Gemini CLI
+
+Install the Agentkit extension from the public CLI repository:
+
+```sh
+gemini extensions install https://github.com/agikits/agentkit-cli
+```
+
+In Gemini CLI, run `/mcp auth agentkit`, select your Agentkit workspace in the browser, and review the requested permissions. Try “Which Agentkit workspace am I connected to?” or “List my Agentkit agents.” The extension connects to the hosted server at `https://agentkit.ai/api/mcp`. See the [MCP setup guide](https://agentkit.ai/docs/developer/mcp).
 
 ## Agent skills
 
