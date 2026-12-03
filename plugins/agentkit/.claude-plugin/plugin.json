@@ -1,0 +1,15 @@
+{
+  "name": "agentkit",
+  "description": "Inspect support agents, review knowledge sources and manage customer conversations in your Agentkit workspace.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Agentkit",
+    "email": "team@agentkit.ai",
+    "url": "https://agentkit.ai/"
+  },
+  "homepage": "https://agentkit.ai/",
+  "license": "MIT",
+  "icon": "./logo.png",
+  "privacyPolicyUrl": "https://agentkit.ai/privacy-policy",
+  "repository": "https://github.com/agikits/agentkit-cli"
+}

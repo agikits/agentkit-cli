@@ -1,0 +1,14 @@
+{
+  "name": "agentkit-plugins",
+  "owner": {
+    "name": "Agentkit",
+    "email": "team@agentkit.ai"
+  },
+  "plugins": [
+    {
+      "name": "agentkit",
+      "source": "plugins/agentkit",
+      "description": "Connect your Agentkit workspace to inspect support agents, knowledge and conversations."
+    }
+  ]
+}
