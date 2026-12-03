@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agentkit": {
+      "type": "http",
+      "url": "https://agentkit.ai/api/mcp"
+    }
+  }
+}
