@@ -1,0 +1,11 @@
+{
+  "name": "agentkit",
+  "version": "0.5.2",
+  "description": "Connect Gemini CLI to your Agentkit workspace to inspect agents, knowledge sources and support conversations.",
+  "mcpServers": {
+    "agentkit": {
+      "type": "http",
+      "url": "https://agentkit.ai/api/mcp"
+    }
+  }
+}
