@@ -943,3 +943,21 @@ describe("automatic paging", () => {
     expect(requests).toHaveLength(mode === "missing" ? 1 : 2);
   });
 });
+
+it("inspects and clears a saved default without exposing credentials or ignoring an environment override", async () => {
+  const file = path.join(dir, "config.json");
+  const credentials = { key: "private-test-key", keyUrl: url };
+  await fs.writeFile(file, JSON.stringify(credentials));
+  await bin(["projects", "--add", "demo", AGENT]);
+  await bin(["config", "set", "agent", "demo"]);
+  const get = ["config", "get", "agent"];
+  expect(JSON.parse((await bin(get)).stdout)).toEqual({ agent: "demo", agentId: AGENT, source: "config" });
+  const other = "00000000-0000-4000-8000-000000000002";
+  const env = { AGENTKIT_AGENT_ID: other };
+  expect(JSON.parse((await bin(get, "", env)).stdout)).toEqual({ agent: other, agentId: other, source: "AGENTKIT_AGENT_ID" });
+  expect((await bin(["config", "unset", "agent"], "", env)).code).toBe(0);
+  expect(JSON.parse(await fs.readFile(file, "utf8"))).toEqual(credentials);
+  expect(JSON.parse((await bin(get)).stdout)).toEqual({ agent: null, agentId: null, source: null });
+  expect((await bin(["config", "get", "key"])).code).toBe(1);
+  expect(requests).toHaveLength(0);
+});
