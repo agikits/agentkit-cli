@@ -14,8 +14,10 @@ chats, and `--source all` all six. Pass `--unread` (or `--read`) on `list` or
 conversations read. Email threads live separately under
 `agentkit emails list <agent>` and `agentkit emails get <agent> <threadId>`
 (read-only; never marks threads read).
-Export pages contain at most 20 conversations. Follow cursors and keep personal
-content out of shared reports and fixtures.
+Export pages contain at most 20 conversations. Follow cursors, or use `--all`
+to combine pages when the task requires the full result (up to 64 MiB).
+`--source all` changes the channel filter independently of pagination.
+Keep personal content out of shared reports and fixtures.
 
 `chat <agent> <message> --json` returns one response and defaults to Playground.
 Keep that default for tests. Use `--channel api_v2` for customer API conversations;
