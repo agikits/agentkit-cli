@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - Update SDK types to match published models, widget publish revisions and Backstage eligibility reasons.
 - Reject unsupported filters such as `conversations export --user` before making a broader request.

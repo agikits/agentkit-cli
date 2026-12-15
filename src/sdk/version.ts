@@ -1,2 +1,2 @@
 // Generated from package.json by scripts/build.mjs.
-export const VERSION = "0.5.2";
+export const VERSION = "0.6.0";
