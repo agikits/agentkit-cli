@@ -40,10 +40,9 @@ Supabase access token. Set `AGENTKIT_SESSION_TOKEN` or pipe the token to `agentk
 and session tokens are bound to their configured origin. The CLI lets sessions
 expire on the server's schedule. Workspace keys can read the inbox and edit,
 send, discard or restore reviewed email items within their scopes.
-The published API specification observed November 25 includes browser login
-and scoped keys. The 0.5.0 source commands require the source detail and
-update routes. See [contract provenance](contracts/provenance.json) for the
-reviewed product commit and deployed baseline.
+The December 15 API snapshot includes browser login, scoped keys and the
+source detail and update routes. See [contract maintenance](contracts/README.md)
+for how the SDK tracks the deployed API.
 
 The CLI sends no telemetry. Config lives in
 `~/.config/agentkit/config.json`, or `AGENTKIT_CONFIG_DIR/config.json`. On POSIX,

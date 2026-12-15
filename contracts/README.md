@@ -44,3 +44,8 @@ On November 25 the published specification matched product commit `bf248c765`,
 including browser login and scoped keys. The 0.5.0 snapshot adds the source
 GET and PATCH operations from product commit `26436495c`. The deployed
 baseline and the candidate have separate checksums in `provenance.json`.
+
+On December 15 the entire published specification matched product commit
+`7fdc8f3f2`, including source detail and updates. Both snapshots now match.
+The generated types include the current model IDs, the widget revision after
+publishing and the optional explanation for a blocked Backstage change.

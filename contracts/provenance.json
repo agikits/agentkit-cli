@@ -1,11 +1,11 @@
 {
-  "productCommit": "26436495cda7f56be563be3caf5bb87f3cfa4585",
+  "productCommit": "7fdc8f3f25191df7b524fd003c4a8ececda358d6",
   "source": "apps/chatbots/app/api/v2/_lib/openapi/spec.ts",
-  "sha256": "2574195be779c2f2b6a2a6b5143d95c80103bf23ec7a44b8c9404e0edf861623",
-  "deploymentStatus": "pending",
+  "sha256": "41f2bb8621ba526dc67d8de6b0bed21733eb713fd9bb93683edc125c7df14452",
+  "deploymentStatus": "schema-observed",
   "liveBaseline": {
     "path": "deployed-openapi.json",
-    "sha256": "9bc3339d0f106e1b8d43e67f1f68fa84e15ca3ecff5f3883a65a7705cda2c08e"
+    "sha256": "41f2bb8621ba526dc67d8de6b0bed21733eb713fd9bb93683edc125c7df14452"
   },
   "playgroundChange": {
     "productBranch": "sideplan/cli-playground-chats",
@@ -25,11 +25,11 @@
   "authenticatedRuntimeAcceptance": "pending",
   "liveObservation": {
     "url": "https://agentkit.ai/openapi.json",
-    "observedAt": "2026-11-25T19:16:13.890817+00:00",
-    "sha256": "9bc3339d0f106e1b8d43e67f1f68fa84e15ca3ecff5f3883a65a7705cda2c08e",
-    "rawResponseSha256": "13486b4e5d691f3b85a379d44f992b7f4cdc6b8e80a6a7f518f211ce6e0ec377",
+    "observedAt": "2026-12-15T18:10:52.911Z",
+    "sha256": "41f2bb8621ba526dc67d8de6b0bed21733eb713fd9bb93683edc125c7df14452",
+    "rawResponseSha256": "70b6637edb8ea1eef1ca84dc1f1557a90d9e6594af2a92d036b86f7c1d7542d8",
     "verification": "Entire parsed published specification equals the product source at the recorded commit.",
-    "productCommit": "bf248c7659399f911d6d485985ef1703f0c2917e"
+    "productCommit": "7fdc8f3f25191df7b524fd003c4a8ececda358d6"
   },
   "uploadReservationChange": {
     "productPullRequest": "https://github.com/agikits/agentkit/pull/813",
@@ -47,7 +47,7 @@
   "sourceEditChange": {
     "productPullRequest": "https://github.com/agikits/agentkit/pull/830",
     "productCommit": "26436495cda7f56be563be3caf5bb87f3cfa4585",
-    "deploymentStatus": "pending",
+    "deploymentStatus": "schema-observed",
     "authenticatedRuntimeAcceptance": "pending"
   }
 }
