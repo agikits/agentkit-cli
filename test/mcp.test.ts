@@ -485,3 +485,16 @@ it.each([["--allow-writes", "write"], ["--allow-delete", "delete"], ["--allow-ex
       expect(tools.map(t => t.name).sort()).toEqual([...expectedTools.read, ...expectedTools[scope]].sort());
     } finally { await client.close(); await fs.rm(dir, { recursive: true, force: true }); }
   });
+
+it("only requests the selected page of allowed agents and rejects invalid cursors", async () => {
+  const { client, requests } = await toolClient(["read"], [B, A, B]);
+  const list = (cursor?: string) => client.callTool({ name: "agents_list", arguments: { limit: 1, cursor } });
+  const first = await list();
+  expect(requests.map(r => r.path)).toEqual([`/api/v2/agents/${A}`]);
+  const page = (first.structuredContent as { data: { pagination: { cursor: string } } }).data.pagination;
+  expect(page).toEqual({ hasMore: true, cursor: expect.any(String) });
+  const second = await list(page.cursor);
+  expect(second.structuredContent).toMatchObject({ data: { pagination: { hasMore: false, cursor: null } } });
+  expect((await list("bad")).isError).toBe(true);
+  expect(requests.map(r => r.path)).toEqual([`/api/v2/agents/${A}`, `/api/v2/agents/${B}`]);
+});

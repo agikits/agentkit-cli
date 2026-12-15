@@ -130,12 +130,21 @@ export function createAgentkitMcpServer(options: McpOptions): McpServer {
     async (client, args) => {
       if (allowedAgents) {
         // Read each allowed agent directly: filtering one workspace page would hide allowed agents on later pages.
-        const rows = await Promise.allSettled([...allowedAgents].map(id => client.getAgent(id)));
+        // A stateless host may supply the same grant in a different order on every call.
+        const start = args.cursor === undefined ? 0 : Number(args.cursor);
+        if (args.cursor !== undefined && (!/^[1-9][0-9]*$/.test(args.cursor) || start >= allowedAgents.size)) {
+          throw new AgentkitError({ code: "INVALID_CURSOR", status: 400, message: "Invalid agent list cursor." });
+        }
+        const end = start + args.limit;
+        const ids = [...allowedAgents].sort().slice(start, end);
+        const rows = await Promise.allSettled(ids.map(id => client.getAgent(id)));
         const found = rows.flatMap(row => row.status === "fulfilled" ? [summary(row.value)] : []);
         const failed = rows.find((row): row is PromiseRejectedResult => row.status === "rejected"
           && !(row.reason instanceof AgentkitError && row.reason.status === 404));
         if (failed) throw failed.reason;
-        return { data: found, pagination: { cursor: null, hasMore: false } };
+        // Missing agents still consume a slot so a page never costs more than limit requests.
+        const hasMore = end < allowedAgents.size;
+        return { data: found, pagination: { cursor: hasMore ? String(end) : null, hasMore } };
       }
       const data = await client.listAgents(args);
       return { data: data.data.map(summary), pagination: data.pagination };
