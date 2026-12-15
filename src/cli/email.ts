@@ -1,3 +1,4 @@
+import { readPages, type PageOptions } from "./pages.js";
 import { readFile } from "node:fs/promises";
 import { Command, InvalidArgumentError } from "commander";
 import { AgentkitError } from "../sdk/errors.js";
@@ -52,21 +53,16 @@ function mutation(print: Print, value: { status?: string }): void {
 
 export function registerEmailCommands(program: Command, resolve: Resolve, resolveRead: Resolve, print: Print): void {
   const emails = program.commands.find(command => command.name() === "emails")!;
-  emails.hook("preAction", (parent, child) => {
-    if (parent === child) return;
-    for (const opt of child.options) {
-      const key = opt.attributeName();
-      if (parent.getOptionValueSource(key) !== "cli" || child.getOptionValueSource(key) === "cli") continue;
-      const value = parent.getOptionValue(key);
-      child.setOptionValueWithSource(key, opt.parseArg ? opt.parseArg(String(value), undefined) : value, "cli");
-    }
-  });
   option(emails.command("list <project>").description("Read all inbox partitions without marking messages read"))
     .option("--status <status>", "Inbox partition", status, "all")
     .option("--since <datetime>", "Activity since RFC3339 timestamp", since)
     .option("--limit <n>", "Page size (1-100)", limit)
     .option("--cursor <cursor>", "Filter-bound cursor from nextCursor", cursor)
-    .action(async (project: string, opts: EmailListOptions) => { const { agentId, client } = await resolveRead(project); print(await client.listEmails(agentId, opts)); });
+    .option("--all", "Fetch all remaining pages, starting at --cursor if set")
+    .action(async (project: string, opts: EmailListOptions & PageOptions) => {
+      const { agentId, client } = await resolveRead(project);
+      print(await readPages(opts, page => client.listEmails(agentId, { ...opts, ...page })));
+    });
   option(emails.command("get <project> <threadId>").description("Read complete stored bodies, headers, reasons, drafts and revisions"))
     .action(async (project: string, threadId: string) => { const { agentId, client } = await resolveRead(project); print(await client.getEmail(agentId, threadId)); });
   option(emails.command("discard <project> <threadId>").description("Discard the reviewed inbound and pending draft"))
@@ -94,7 +90,11 @@ export function registerEmailCommands(program: Command, resolve: Resolve, resolv
   const drafts = emails.command("drafts").description("Read and edit pending reply drafts");
   option(drafts.command("list <project>"))
     .option("--limit <n>", "Page size (1-100)", limit).option("--cursor <cursor>", "Pagination cursor", cursor).option("--since <datetime>", "Drafts generated since RFC3339 timestamp", since)
-    .action(async (project: string, opts: Pick<EmailListOptions, "limit" | "cursor" | "since">) => { const { agentId, client } = await resolveRead(project); print(await client.listEmailDrafts(agentId, opts)); });
+    .option("--all", "Fetch all remaining pages, starting at --cursor if set")
+    .action(async (project: string, opts: EmailListOptions & PageOptions) => {
+      const { agentId, client } = await resolveRead(project);
+      print(await readPages(opts, page => client.listEmailDrafts(agentId, { ...opts, ...page })));
+    });
   option(drafts.command("get <project> <draftId>"))
     .action(async (project: string, draftId: string) => { const { agentId, client } = await resolveRead(project); print(await client.getEmailDraft(agentId, draftId)); });
   option(drafts.command("edit <project> <draftId>"))

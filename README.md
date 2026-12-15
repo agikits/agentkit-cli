@@ -5,8 +5,7 @@ Use this SDK and CLI to manage agents, knowledge sources, settings, email inboxe
 executable. Node 22+ is required. The SDK import does not load Commander; the combined package installs
 Commander for the CLI.
 
-The MIT-licensed package is published on npm as `@agikits/agentkit`. These
-examples use the 0.5.0 CLI. To try it from this checkout, run
+The MIT-licensed package is published on npm as `@agikits/agentkit`. To try the latest changes from this checkout, run
 `npm ci` and invoke `node dist/cli/index.js` in place of `agentkit`.
 
 Install the published CLI with `npm install -g @agikits/agentkit`, or run it
@@ -27,6 +26,7 @@ agentkit auth status
 agentkit agents list --json
 agentkit projects --add demo <agent-uuid>
 agentkit config set agent demo
+agentkit config get agent
 agentkit sources list --json
 ```
 
@@ -40,10 +40,9 @@ Supabase access token. Set `AGENTKIT_SESSION_TOKEN` or pipe the token to `agentk
 and session tokens are bound to their configured origin. The CLI lets sessions
 expire on the server's schedule. Workspace keys can read the inbox and edit,
 send, discard or restore reviewed email items within their scopes.
-The published API specification observed November 25 includes browser login
-and scoped keys. The 0.5.0 source commands require the source detail and
-update routes. See [contract provenance](contracts/provenance.json) for the
-reviewed product commit and deployed baseline.
+The December 15 API snapshot includes browser login, scoped keys and the
+source detail and update routes. See [contract maintenance](contracts/README.md)
+for how the SDK tracks the deployed API.
 
 The CLI sends no telemetry. Config lives in
 `~/.config/agentkit/config.json`, or `AGENTKIT_CONFIG_DIR/config.json`. On POSIX,
@@ -85,6 +84,10 @@ agentkit secrets list demo --json
 
 Commands with a project argument use the explicit project first, then
 `AGENTKIT_AGENT_ID`, then the value saved by `agentkit config set agent <id|alias>`.
+Run `agentkit config get agent` to see the effective default, resolved UUID and
+source without contacting the API. Use `agentkit config unset agent` to clear the
+saved default. An environment override stays active until you unset it.
+
 For example, `agentkit conversations get <conversation-id>` uses the default
 agent. If a command also has an optional trailing argument and both forms fit,
 a UUID or registered alias in the first position selects the project.
@@ -119,10 +122,24 @@ to stdout, with metadata and pending tool calls on stderr. `tool-result --json`
 collects the completed stream into one event array. Progress/cursor hints use
 stderr. JSON-only commands such as health, projects and design always emit JSON.
 
-Lists are paginated. Pass `pagination.cursor` back as `--cursor` while `hasMore`
-is true. Page limits are 1-100; conversation export is 1-20. `source=all` includes
-API v2, API Playground, widget and Instagram chats, not Center Stage or email;
-`conversations get` defaults to `all`. Widget reads are supported by list/detail/export; message listing, per-user queries,
+Lists return one page by default. Pass `pagination.cursor` back as `--cursor`
+while `hasMore` is true. Email uses `pagination.nextCursor` instead.
+
+Use `--all` to collect the remaining pages for agents, sources, conversations,
+conversation messages and exports, contacts, leads, email threads and drafts.
+Filters and the initial `--cursor` apply throughout. `--limit` sets the page size
+(1–100, or 1–20 for exports). JSON output combines rows in order under `data`
+and keeps the last page's pagination. The CLI buffers up to 64 MiB of compact
+row data and 10,000 pages. For larger jobs use manual paging.
+
+```sh
+agentkit conversations export demo --source all --all --json
+agentkit emails list demo --status discarded --all --json
+```
+
+`--source all` selects API v2, Playground, widget, Instagram, Center Stage
+and Help Page chats. Email has its own commands. List and export default to
+`api_v2` and `conversations get` defaults to `all`. Widget reads are supported by list/detail/export; message listing, per-user queries,
 feedback, retry and continuation remain API-v2-only.
 
 Email reads use the account API key. `emails <project>` defaults to `--status all`,

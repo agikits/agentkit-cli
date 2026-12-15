@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Update SDK types to match published models, widget publish revisions and Backstage eligibility reasons.
+- Reject unsupported filters such as `conversations export --user` before making a broader request.
+- Fetch all remaining pages with `--all` on CLI lists and transcript exports.
+- Inspect the active default with `config get agent` or clear the saved default with `config unset agent`.
+- Honor page size and cursor in MCP `agents_list` for connections restricted to specific agents. Deleted agents can leave a page short. Follow the cursor while `hasMore` is true.
+
 ## 0.5.2
 
 - Validate SDK path parameters before constructing requests.

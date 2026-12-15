@@ -214,13 +214,13 @@ export interface paths {
         };
         /**
          * List widgets
-         * @description Lists non-archived widgets. Requires a rollout-approved user session.
+         * @description Lists non-archived widgets. Requires a user session.
          */
         get: operations["listWidgets"];
         put?: never;
         /**
          * Create a widget
-         * @description Creates a widget draft. Requires a rollout-approved user session.
+         * @description Creates a widget draft. Requires a user session.
          */
         post: operations["createWidget"];
         delete?: never;
@@ -2258,6 +2258,11 @@ export interface components {
             /** @constant */
             ok: true;
             version: components["schemas"]["WidgetVersion"];
+            /**
+             * Format: date-time
+             * @description The widget's revision after this publish. Send it as `expectedUpdatedAt` on the next save or publish.
+             */
+            updatedAt: string;
             warnings: components["schemas"]["DefinitionIssue"][];
         };
         WidgetMutationResult: {
@@ -2466,6 +2471,8 @@ export interface components {
             operation: string;
             /** @enum {string} */
             eligibility?: "ready" | "upgrade-required" | "setup-required";
+            /** @description What to fix before approving a blocked change. */
+            eligibilityReason?: string;
             title: string;
             target: string;
             body: {
@@ -3267,7 +3274,7 @@ export interface components {
             instructionsPrompt?: string;
         };
         /** @enum {string} */
-        Model: "openai/gpt-6-astra" | "openai/gpt-6-sol" | "openai/gpt-6-luna" | "openai/gpt-5.6-sol" | "openai/gpt-5.6-terra" | "anthropic/claude-fable-5.1" | "anthropic/claude-opus-5.5" | "anthropic/claude-opus-5" | "anthropic/claude-sonnet-5" | "anthropic/claude-haiku-4-5" | "google/gemini-3.7-flash" | "google/gemini-3.1-pro-preview" | "openai/gpt-5.6-luna" | "openai/gpt-5.5" | "openai/gpt-5.4" | "openai/gpt-5.4-mini" | "openai/gpt-5.4-nano" | "anthropic/claude-opus-4.7" | "anthropic/claude-opus-4-6" | "anthropic/claude-sonnet-4-6" | "google/gemini-3-flash-preview" | "google/gemini-3.6-flash";
+        Model: "openai/gpt-6.2-astra" | "openai/gpt-6-sol" | "openai/gpt-6.1-terra" | "openai/gpt-6-luna" | "anthropic/claude-opus-5.5" | "anthropic/claude-sonnet-5.5" | "anthropic/claude-haiku-5.5" | "google/gemini-4-neon" | "google/gemini-3.8-flash" | "openai/gpt-6-astra" | "openai/gpt-5.6-sol" | "openai/gpt-5.6-terra" | "anthropic/claude-fable-5.1" | "anthropic/claude-opus-5" | "anthropic/claude-sonnet-5" | "anthropic/claude-haiku-4-5" | "google/gemini-3.7-flash" | "google/gemini-3.1-pro-preview" | "openai/gpt-5.6-luna" | "openai/gpt-5.5" | "openai/gpt-5.4" | "openai/gpt-5.4-mini" | "openai/gpt-5.4-nano" | "anthropic/claude-opus-4.7" | "anthropic/claude-opus-4-6" | "anthropic/claude-sonnet-4-6" | "google/gemini-3-flash-preview" | "google/gemini-3.6-flash";
         /** @enum {string} */
         InstructionsPreset: "custom" | "ai-chatbot" | "customer-support" | "sales-agent" | "language-tutor" | "coding-expert" | "life-coach";
         UpdateAiSettingsRequest: {

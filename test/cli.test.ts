@@ -904,3 +904,71 @@ describe("source detail and partial edits", () => {
     expect(requests).toHaveLength(0);
   });
 });
+
+describe("automatic paging", () => {
+  it.each([
+    { args: ["conversations", "export", "--source", "all", "--unread"], filters: { source: "all", unread: "true" }, field: "cursor" },
+    { args: ["conversations", "list", "--user", "visitor"], filters: {}, field: "cursor" },
+    { args: ["emails", "list", "--status", "discarded"], filters: { status: "discarded" }, field: "nextCursor" },
+    { args: ["emails", "drafts", "list", "--since", "2026-10-10T01:02:03Z"], filters: { since: "2026-10-10T01:02:03Z" }, field: "nextCursor" },
+    { args: ["agents", "list"], filters: {}, field: "cursor" },
+  ])("follows $field with the original filters for $args", async ({ args, filters, field }) => {
+    respond = res => {
+      const hasMore = requests.length === 1;
+      res.end(JSON.stringify({ data: [{ id: requests.length }], pagination: { hasMore, [field]: hasMore ? "next +" : null } }));
+    };
+    const result = await bin([...args, "--all", "--limit", "1", "--cursor", "start", "--json"], "",
+      { AGENTKIT_API_KEY: "test-key", AGENTKIT_AGENT_ID: AGENT });
+    expect(result.code, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ data: [{ id: 1 }, { id: 2 }], pagination: { hasMore: false, [field]: null } });
+    expect(requests.map(r => Object.fromEntries(new URL(r.url!, url).searchParams))).toEqual(
+      ["start", "next +"].map(cursor => ({ ...filters, limit: "1", cursor })));
+  });
+
+  it.each([
+    { args: ["conversations", "export", AGENT], filter: "--user", value: "demo" },
+    { args: ["conversations", "messages", AGENT, "conv"], filter: "--source", value: "widget" },
+    { args: ["emails", "drafts", "list", AGENT], filter: "--status", value: "discarded" },
+  ])("rejects unsupported $filter before fetching unfiltered data", async ({ args, filter, value }) => {
+    const result = await bin([...args, filter, value, "--all", "--key", "test-key"]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(filter);
+    expect(requests).toHaveLength(0);
+  });
+
+  it("rejects --all on a non-list subcommand before sending a request", async () => {
+    const result = await bin(["agents", "create", "--name", "example", "--all", "--key", "test-key"]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("--all");
+    expect(requests).toHaveLength(0);
+  });
+
+  it.each(["cycle", "missing", "error"])("does not print incomplete exports on %s", async mode => {
+    respond = res => {
+      if (mode === "error" && requests.length > 1) res.statusCode = 500;
+      res.end(JSON.stringify({ data: [{ id: 1 }], pagination: { hasMore: true, cursor: mode === "missing" ? null : "same" } }));
+    };
+    const result = await bin(["export", AGENT, "--all", "--key", "test-key"]);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
+    expect(requests).toHaveLength(mode === "missing" ? 1 : 2);
+  });
+});
+
+it("inspects and clears a saved default without exposing credentials or ignoring an environment override", async () => {
+  const file = path.join(dir, "config.json");
+  const credentials = { key: "private-test-key", keyUrl: url };
+  await fs.writeFile(file, JSON.stringify(credentials));
+  await bin(["projects", "--add", "demo", AGENT]);
+  await bin(["config", "set", "agent", "demo"]);
+  const get = ["config", "get", "agent"];
+  expect(JSON.parse((await bin(get)).stdout)).toEqual({ agent: "demo", agentId: AGENT, source: "config" });
+  const other = "00000000-0000-4000-8000-000000000002";
+  const env = { AGENTKIT_AGENT_ID: other };
+  expect(JSON.parse((await bin(get, "", env)).stdout)).toEqual({ agent: other, agentId: other, source: "AGENTKIT_AGENT_ID" });
+  expect((await bin(["config", "unset", "agent"], "", env)).code).toBe(0);
+  expect(JSON.parse(await fs.readFile(file, "utf8"))).toEqual(credentials);
+  expect(JSON.parse((await bin(get)).stdout)).toEqual({ agent: null, agentId: null, source: null });
+  expect((await bin(["config", "get", "key"])).code).toBe(1);
+  expect(requests).toHaveLength(0);
+});

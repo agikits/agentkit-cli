@@ -3,7 +3,7 @@
   "info": {
     "title": "Agentkit API",
     "version": "2.0.0",
-    "description": "This document describes the Agentkit v2 API. The /api/v1 API is legacy and intentionally undocumented. Authenticated requests are rate-limited per API key or user session, with the same limits on every plan: 300 requests per minute overall, 30 chat or retry requests per minute, and per agent 60 new URL, text or Q&A sources per minute and 6 retrains per hour. A request over a limit returns 429 RATE_LIMIT_TOO_MANY_REQUESTS with a Retry-After header. Developer documentation: https://agentkit.ai/docs/developer",
+    "description": "This document describes the Agentkit v2 API. The /api/v1 API is legacy and intentionally undocumented. Authenticated requests are rate-limited per API key or user session, with the same limits on every plan: 300 requests per minute overall, 30 chat or retry requests per minute, and per agent 60 source edits or new URL, text or Q&A sources per minute and 6 retrains per hour. A request over a limit returns 429 RATE_LIMIT_TOO_MANY_REQUESTS with a Retry-After header. Developer documentation: https://agentkit.ai/docs/developer",
     "termsOfService": "https://agentkit.ai/terms-of-service",
     "contact": {
       "name": "Agentkit support",
@@ -887,7 +887,7 @@
       "get": {
         "operationId": "listWidgets",
         "summary": "List widgets",
-        "description": "Lists non-archived widgets. Requires a rollout-approved user session.",
+        "description": "Lists non-archived widgets. Requires a user session.",
         "security": [
           {
             "sessionBearerAuth": []
@@ -935,7 +935,7 @@
       "post": {
         "operationId": "createWidget",
         "summary": "Create a widget",
-        "description": "Creates a widget draft. Requires a rollout-approved user session.",
+        "description": "Creates a widget draft. Requires a user session.",
         "security": [
           {
             "sessionBearerAuth": []
@@ -4798,6 +4798,115 @@
       }
     },
     "/agents/{agentId}/sources/{documentId}": {
+      "get": {
+        "operationId": "getSource",
+        "summary": "Read a training source",
+        "description": "Requires read scope. Q&A entries also include their parsed questions and answer.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/DocumentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The source and its full stored content.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSource",
+        "summary": "Edit a training source",
+        "description": "Requires write scope. Send at least one field for the stored source type. Q&A entries accept title, questions and answer. Other sources accept title and content. The stored content, including serialized Q&A, is limited to 262,144 UTF-8 bytes. A successful edit replaces the source and its embeddings together.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/DocumentId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSourceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The source and its full stored content.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceDetailResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
       "delete": {
         "operationId": "deleteSource",
         "summary": "Delete a source",
@@ -6627,7 +6736,7 @@
         }
       },
       "Conflict": {
-        "description": "The request conflicts with the current conversation or Instagram connection state.",
+        "description": "The request conflicts with the current resource state. For a concurrent source edit, read the latest source before retrying.",
         "headers": {
           "x-request-id": {
             "$ref": "#/components/headers/RequestId"
@@ -6657,7 +6766,7 @@
         }
       },
       "TooManyRequests": {
-        "description": "A rate limit was exceeded. Every authenticated request counts against a per-credential limit of 300 requests per minute; chat and retry share 30 per minute per credential; URL, text and Q&A source creation shares 60 per minute per agent; retraining allows 6 per hour per agent. These limits are the same on every plan, and `error.details.bucket` names the one that was exceeded (`general`, `chat`, `sources` or `training`). File upload URLs and Backstage requests have their own limits and send `Retry-After` without the `X-RateLimit-*` headers.",
+        "description": "A rate limit was exceeded. Every authenticated request counts against a per-credential limit of 300 requests per minute; chat and retry share 30 per minute per credential; source edits and URL, text and Q&A source creation share 60 per minute per agent; retraining allows 6 per hour per agent. These limits are the same on every plan, and `error.details.bucket` names the one that was exceeded (`general`, `chat`, `sources` or `training`). File upload URLs and Backstage requests have their own limits and send `Retry-After` without the `X-RateLimit-*` headers.",
         "headers": {
           "x-request-id": {
             "$ref": "#/components/headers/RequestId"
@@ -9154,6 +9263,7 @@
         "required": [
           "ok",
           "version",
+          "updatedAt",
           "warnings"
         ],
         "properties": {
@@ -9163,6 +9273,11 @@
           },
           "version": {
             "$ref": "#/components/schemas/WidgetVersion"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The widget's revision after this publish. Send it as `expectedUpdatedAt` on the next save or publish."
           },
           "warnings": {
             "type": "array",
@@ -10079,6 +10194,11 @@
               "setup-required"
             ]
           },
+          "eligibilityReason": {
+            "type": "string",
+            "maxLength": 240,
+            "description": "What to fix before approving a blocked change."
+          },
           "title": {
             "type": "string"
           },
@@ -10374,7 +10494,7 @@
           "address": {
             "type": "string",
             "format": "email",
-            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           }
         },
         "required": [
@@ -10415,7 +10535,7 @@
               {
                 "type": "string",
                 "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
               },
               {
                 "type": "null"
@@ -10476,7 +10596,7 @@
           "expectedRevision": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           }
         },
         "required": [
@@ -10490,7 +10610,7 @@
           "to": {
             "type": "string",
             "format": "email",
-            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "note": {
             "default": "",
@@ -10569,13 +10689,9 @@
                   "type": "boolean"
                 },
                 "discardSource": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "discardReason": {
@@ -10629,13 +10745,9 @@
                 "type": "number"
               },
               "nextCursor": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "hasMore": {
@@ -10675,13 +10787,9 @@
                 "type": "boolean"
               },
               "discardSource": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "discardReason": {
@@ -10731,23 +10839,15 @@
                       "type": "string"
                     },
                     "draftId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "providerEmailId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "fromAddress": {
@@ -10775,23 +10875,15 @@
                       "type": "string"
                     },
                     "text": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "html": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "headers": {},
@@ -10857,46 +10949,30 @@
                       "type": "string"
                     },
                     "reviewCategory": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "reviewReason": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "editedAt": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "generatedAt": {
                       "type": "string"
                     },
                     "sentAt": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "revision": {
@@ -10948,46 +11024,30 @@
                         "type": "string"
                       },
                       "reviewCategory": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
+                        "type": [
+                          "string",
+                          "null"
                         ]
                       },
                       "reviewReason": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
+                        "type": [
+                          "string",
+                          "null"
                         ]
                       },
                       "editedAt": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
+                        "type": [
+                          "string",
+                          "null"
                         ]
                       },
                       "generatedAt": {
                         "type": "string"
                       },
                       "sentAt": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
+                        "type": [
+                          "string",
+                          "null"
                         ]
                       },
                       "revision": {
@@ -11031,13 +11091,9 @@
                       "type": "string"
                     },
                     "submissionId": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "messageId": {
@@ -11108,23 +11164,15 @@
                 "type": "string"
               },
               "draftId": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "providerEmailId": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "fromAddress": {
@@ -11152,23 +11200,15 @@
                 "type": "string"
               },
               "text": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "html": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "headers": {},
@@ -11241,46 +11281,30 @@
                   "type": "string"
                 },
                 "reviewCategory": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "reviewReason": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "editedAt": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "generatedAt": {
                   "type": "string"
                 },
                 "sentAt": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "null"
-                    }
+                  "type": [
+                    "string",
+                    "null"
                   ]
                 },
                 "revision": {
@@ -11318,13 +11342,9 @@
                 "type": "number"
               },
               "nextCursor": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "hasMore": {
@@ -11365,46 +11385,30 @@
                 "type": "string"
               },
               "reviewCategory": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "reviewReason": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "editedAt": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "generatedAt": {
                 "type": "string"
               },
               "sentAt": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "null"
-                  }
+                "type": [
+                  "string",
+                  "null"
                 ]
               },
               "revision": {
@@ -11507,23 +11511,15 @@
                       "type": "string"
                     },
                     "businessEmail": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "domain": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "agentEmailAddress": {
@@ -11537,13 +11533,9 @@
                       ]
                     },
                     "verifiedAt": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     }
                   },
@@ -11655,23 +11647,15 @@
                       "type": "string"
                     },
                     "businessEmail": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "domain": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     },
                     "agentEmailAddress": {
@@ -11685,13 +11669,9 @@
                       ]
                     },
                     "verifiedAt": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     }
                   },
@@ -11787,13 +11767,9 @@
                     "type": "boolean"
                   },
                   "discardSource": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": [
+                      "string",
+                      "null"
                     ]
                   },
                   "discardReason": {
@@ -11843,23 +11819,15 @@
                           "type": "string"
                         },
                         "draftId": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         },
                         "providerEmailId": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         },
                         "fromAddress": {
@@ -11887,23 +11855,15 @@
                           "type": "string"
                         },
                         "text": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         },
                         "html": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         },
                         "headers": {},
@@ -11969,46 +11929,30 @@
                           "type": "string"
                         },
                         "reviewCategory": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         },
                         "reviewReason": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         },
                         "editedAt": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         },
                         "generatedAt": {
                           "type": "string"
                         },
                         "sentAt": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         },
                         "revision": {
@@ -12060,46 +12004,30 @@
                             "type": "string"
                           },
                           "reviewCategory": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
+                            "type": [
+                              "string",
+                              "null"
                             ]
                           },
                           "reviewReason": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
+                            "type": [
+                              "string",
+                              "null"
                             ]
                           },
                           "editedAt": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
+                            "type": [
+                              "string",
+                              "null"
                             ]
                           },
                           "generatedAt": {
                             "type": "string"
                           },
                           "sentAt": {
-                            "anyOf": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
+                            "type": [
+                              "string",
+                              "null"
                             ]
                           },
                           "revision": {
@@ -12143,13 +12071,9 @@
                           "type": "string"
                         },
                         "submissionId": {
-                          "anyOf": [
-                            {
-                              "type": "string"
-                            },
-                            {
-                              "type": "null"
-                            }
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         },
                         "messageId": {
@@ -13299,6 +13223,119 @@
           }
         }
       },
+      "SourceDetailResponse": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "sourceType",
+              "createdAt",
+              "lastCrawledAt",
+              "sourceMetadata",
+              "content"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              },
+              "sourceType": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "lastCrawledAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "sourceMetadata": {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              "content": {
+                "type": "string"
+              },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "answer": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "UpdateSourceRequest": {
+        "anyOf": [
+          {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 262144,
+                "description": "Must contain non-whitespace text and encode to at most 262,144 UTF-8 bytes."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "questions": {
+                "type": "array",
+                "maxItems": 10,
+                "contains": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minContains": 1,
+                "items": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "answer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 262144,
+                "description": "Must contain non-whitespace text and encode to at most 262,144 UTF-8 bytes."
+              }
+            }
+          }
+        ]
+      },
       "SourceList": {
         "type": "object",
         "additionalProperties": false,
@@ -13846,13 +13883,19 @@
       "Model": {
         "type": "string",
         "enum": [
-          "openai/gpt-6-astra",
+          "openai/gpt-6.2-astra",
           "openai/gpt-6-sol",
+          "openai/gpt-6.1-terra",
           "openai/gpt-6-luna",
+          "anthropic/claude-opus-5.5",
+          "anthropic/claude-sonnet-5.5",
+          "anthropic/claude-haiku-5.5",
+          "google/gemini-4-neon",
+          "google/gemini-3.8-flash",
+          "openai/gpt-6-astra",
           "openai/gpt-5.6-sol",
           "openai/gpt-5.6-terra",
           "anthropic/claude-fable-5.1",
-          "anthropic/claude-opus-5.5",
           "anthropic/claude-opus-5",
           "anthropic/claude-sonnet-5",
           "anthropic/claude-haiku-4-5",
