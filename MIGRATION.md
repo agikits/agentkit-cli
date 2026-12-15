@@ -1,5 +1,20 @@
 # Migrating the Agentkit CLI
 
+## 0.6.0
+
+Grouped commands now reject unsupported filters that older versions silently
+ignored. For example, `conversations export --user` used to export across users.
+Use `agentkit conversations list <project> --user <id> --all --json` to find
+that user's API conversations, then fetch the selected IDs with
+`agentkit conversations get <project> <conversation-id>`.
+
+Single-page reads remain the default. Use `--all` for all remaining CLI pages.
+MCP clients restricted to specific agents should follow `pagination.cursor`
+while `pagination.hasMore` is true, even when a page is short or empty.
+
+SDK fixtures for a successful widget publish now need the returned
+`updatedAt` revision. No login or project alias migration is required.
+
 ## 0.3.0
 
 Use `agentkit auth login` for a hidden API-key prompt,

@@ -153,7 +153,7 @@ describe("authentication", () => {
     expect(polls).toHaveLength(3);
     expect(polls[1]! - polls[0]!).toBeGreaterThanOrEqual(990);
     expect(polls[2]! - polls[1]!).toBeGreaterThanOrEqual(5990);
-  }, 12_000);
+  }, process.platform === "win32" ? undefined : 12_000);
 
   it.each([
     ["expired_token", 400, "expired"],
