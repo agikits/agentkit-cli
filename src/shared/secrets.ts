@@ -4,7 +4,11 @@ function ordered(secrets: readonly string[]): string[] {
 }
 
 export function maskText(text: string, secrets: readonly string[]): string {
-  for (const secret of ordered(secrets)) text = text.split(secret).join("[REDACTED]");
+  return maskOrdered(text, ordered(secrets));
+}
+
+function maskOrdered(text: string, active: readonly string[]): string {
+  for (const secret of active) text = text.replaceAll(secret, "[REDACTED]");
   return text;
 }
 
@@ -16,7 +20,7 @@ export function maskSecretsDeep(value: unknown, secrets: readonly string[]): unk
   const active = ordered(secrets);
   if (!active.length) return value;
   const walk = (item: unknown): unknown => {
-    if (typeof item === "string") return maskText(item, active);
+    if (typeof item === "string") return maskOrdered(item, active);
     if (Array.isArray(item)) return item.map(walk);
     if (item && typeof item === "object") {
       // Only rebuild plain JSON objects; preserving Date/Map/etc. avoids
@@ -24,7 +28,7 @@ export function maskSecretsDeep(value: unknown, secrets: readonly string[]): unk
       const prototype = Object.getPrototypeOf(item);
       if (prototype !== Object.prototype && prototype !== null) return item;
       return Object.fromEntries(
-        Object.entries(item).map(([key, entry]) => [maskText(key, active), walk(entry)]),
+        Object.entries(item).map(([key, entry]) => [maskOrdered(key, active), walk(entry)]),
       );
     }
     return item;
