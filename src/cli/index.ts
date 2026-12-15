@@ -8,6 +8,7 @@ import { registerEmailCommands } from "./email.js";
 import { registerAuthCommands } from "./auth.js";
 import { registerApiCommand } from "./api.js";
 import { registerAgentDefaults } from "./agent-defaults.js";
+import { readPages, type PageOptions } from "./pages.js";
 import { readStdin } from "./input.js";
 
 import { sourceEditError, type SourceEditFields } from "../shared/source-edit.js";
@@ -254,6 +255,7 @@ program
   )
   .option("--limit <n>", "Page size (1-100)", (v: string) => parseLimit(v))
   .option("--cursor <c>", "Pagination cursor")
+  .option("--all", "Fetch all remaining pages, starting at --cursor if set")
   .option("--user <id>", "Filter by end-user id")
   .option("--source <s>", "Source filter: api_v2 | playground | widget | instagram | center_stage | help_page | all", parseSource)
   .option("--unread", "Only unread conversations (leaves unread state intact)")
@@ -262,27 +264,21 @@ program
   .action(
     async (
       project: string,
-      opts: {
-        limit?: number;
-        cursor?: string;
+      opts: PageOptions & {
         user?: string;
         source?: ConversationSource;
         unread?: boolean;
         read?: boolean;
-        json?: boolean;
       },
     ) => {
       const unread = resolveUnreadFilter(opts);
       const { agentId, client } = await projectClient(project);
-      const listOpts = {
-        limit: opts.limit,
-        cursor: opts.cursor,
-        source: opts.source,
-        unread,
-      };
-      const list = opts.user
-        ? await client.listUserConversations(agentId, opts.user, listOpts)
-        : await client.listConversations(agentId, listOpts);
+      const list = await readPages(opts, page => {
+        const query = { ...page, source: opts.source, unread };
+        return opts.user
+          ? client.listUserConversations(agentId, opts.user, query)
+          : client.listConversations(agentId, query);
+      });
       if (opts.json) return out(list);
       for (const c of list.data) {
         printLine([c.id, c.status, c.userId ?? "-", c.title].map(cell).join("\t"));
@@ -322,12 +318,13 @@ program
   .option("--since <iso>", "Threads with activity since this ISO datetime")
   .option("--limit <n>", "Page size (1-100)", (v: string) => parseLimit(v))
   .option("--cursor <c>", "Pagination cursor")
+  .option("--all", "Fetch all remaining pages, starting at --cursor if set")
   .option("--json", "Print JSON output")
-  .action(async (project: string, opts: EmailListOptions & { json?: boolean }) => {
+  .action(async (project: string, opts: EmailListOptions & PageOptions) => {
     const { agentId, client } = await emailReadProjectClient(project);
-    const list = await client.listEmails(agentId, {
-      status: opts.status, since: opts.since, limit: opts.limit, cursor: opts.cursor,
-    });
+    const list = await readPages(opts, page => client.listEmails(agentId, {
+      ...page, status: opts.status, since: opts.since,
+    }));
     if (opts.json) return out(list);
     for (const thread of list.data) {
       const from = thread.customerName ? `${thread.customerName} <${thread.customerEmail}>` : thread.customerEmail;
@@ -353,18 +350,16 @@ program
   .description("List messages in a conversation")
   .option("--limit <n>", "Page size (1-100)", (v: string) => parseLimit(v))
   .option("--cursor <c>", "Pagination cursor")
+  .option("--all", "Fetch all remaining pages, starting at --cursor if set")
   .option("--json", "Print JSON output")
   .action(
     async (
       project: string,
       conversationId: string,
-      opts: { limit?: number; cursor?: string; json?: boolean },
+      opts: PageOptions,
     ) => {
       const { agentId, client } = await projectClient(project);
-      const list = await client.listMessages(agentId, conversationId, {
-        limit: opts.limit,
-        cursor: opts.cursor,
-      });
+      const list = await readPages(opts, page => client.listMessages(agentId, conversationId, page));
       out(list);
     },
   );
@@ -376,6 +371,7 @@ program
   )
   .option("--limit <n>", "Page size (1-20)", (v: string) => parseLimit(v, 20))
   .option("--cursor <c>", "Pagination cursor")
+  .option("--all", "Fetch all remaining pages, starting at --cursor if set")
   .option("--source <s>", "Source filter: api_v2 | playground | widget | instagram | center_stage | help_page | all", parseSource)
   .option("--unread", "Only unread conversations (leaves unread state intact)")
   .option("--read", "Only read conversations")
@@ -383,23 +379,15 @@ program
   .action(
     async (
       project: string,
-      opts: {
-        limit?: number;
-        cursor?: string;
+      opts: PageOptions & {
         source?: ConversationSource;
         unread?: boolean;
         read?: boolean;
-        json?: boolean;
       },
     ) => {
       const unread = resolveUnreadFilter(opts);
       const { agentId, client } = await projectClient(project);
-      const list = await client.exportConversations(agentId, {
-        limit: opts.limit,
-        cursor: opts.cursor,
-        source: opts.source,
-        unread,
-      });
+      const list = await readPages(opts, page => client.exportConversations(agentId, { ...page, source: opts.source, unread }));
       out(list);
     },
   );
@@ -448,11 +436,12 @@ program
   .command("agents")
   .description("List all agents in the account")
   .option("--cursor <c>", "Pagination cursor")
+  .option("--all", "Fetch all remaining pages, starting at --cursor if set")
   .option("--limit <n>", "Page size (1-100)", (v: string) => parseLimit(v))
   .option("--json", "Print JSON output")
-  .action(async (opts: { limit?: number; cursor?: string; json?: boolean }) => {
+  .action(async (opts: PageOptions) => {
     const client = await apiClient();
-    const list = await client.listAgents({ limit: opts.limit, cursor: opts.cursor });
+    const list = await readPages(opts, page => client.listAgents(page));
     if (opts.json) return out(list);
     for (const a of list.data) {
       printLine([a.id, aiValue(a.settings, "model") ?? "-", a.name].map(cell).join("\t"));
@@ -724,17 +713,15 @@ program
   .description("List the agent's knowledge sources")
   .option("--limit <n>", "Page size (1-100)", (v: string) => parseLimit(v))
   .option("--cursor <c>", "Pagination cursor")
+  .option("--all", "Fetch all remaining pages, starting at --cursor if set")
   .option("--json", "Print JSON output")
   .action(
     async (
       project: string,
-      opts: { limit?: number; cursor?: string; json?: boolean },
+      opts: PageOptions,
     ) => {
       const { agentId, client } = await projectClient(project);
-      const list = await client.listSources(agentId, {
-        limit: opts.limit,
-        cursor: opts.cursor,
-      });
+      const list = await readPages(opts, page => client.listSources(agentId, page));
       if (opts.json) return out(list);
       for (const s of list.data) {
         printLine([s.id, s.sourceType, s.title].map(cell).join("\t"));
@@ -918,17 +905,15 @@ program
   .description("List the agent's contacts")
   .option("--limit <n>", "Page size (1-100)", (v: string) => parseLimit(v))
   .option("--cursor <c>", "Pagination cursor")
+  .option("--all", "Fetch all remaining pages, starting at --cursor if set")
   .option("--json", "Print JSON output")
   .action(
     async (
       project: string,
-      opts: { limit?: number; cursor?: string; json?: boolean },
+      opts: PageOptions,
     ) => {
       const { agentId, client } = await projectClient(project);
-      const list = await client.listContacts(agentId, {
-        limit: opts.limit,
-        cursor: opts.cursor,
-      });
+      const list = await readPages(opts, page => client.listContacts(agentId, page));
       if (opts.json) return out(list);
       for (const c of list.data) {
         printLine(
@@ -983,11 +968,12 @@ program.command("import-contacts <project>").description("Import 1-1,000 contact
 
 program.command("leads <project>").description("List captured leads")
   .option("--limit <n>", "Page size (1-100)", (v: string) => parseLimit(v)).option("--cursor <c>", "Pagination cursor")
+  .option("--all", "Fetch all remaining pages, starting at --cursor if set")
   .option("--created-after <datetime>", "Inclusive ISO 8601 lower bound").option("--created-before <datetime>", "Inclusive ISO 8601 upper bound")
   .option("--json", "Print JSON output")
-  .action(async (project: string, opts: { limit?: number; cursor?: string; createdAfter?: string; createdBefore?: string; json?: boolean }) => {
+  .action(async (project: string, opts: PageOptions & { createdAfter?: string; createdBefore?: string }) => {
     const { agentId, client } = await projectClient(project);
-    const list = await client.listLeads(agentId, opts);
+    const list = await readPages(opts, page => client.listLeads(agentId, { ...page, createdAfter: opts.createdAfter, createdBefore: opts.createdBefore }));
     if (opts.json) return out(list);
     for (const lead of list.data) printLine([lead.id, lead.name ?? "-", lead.email ?? "-", lead.phone ?? "-"].map(cell).join("\t"));
     printCursorFooter(list.pagination);
@@ -1452,18 +1438,6 @@ const groupDescriptions: Record<string, string> = {
 for (const [name, commands] of Object.entries(groups)) {
   const group = program.commands.find(c => c.name() === name) ?? program.command(name);
   if (!group.description()) group.description(groupDescriptions[name]!);
-  // Legacy commands also act as groups, so Commander can consume shared
-  // options on the parent. Forward explicit values and apply the child's
-  // parser (export, for example, has a stricter page limit than list).
-  group.hook("preAction", (parent, child) => {
-    if (parent === child) return;
-    for (const option of child.options) {
-      const key = option.attributeName();
-      if (parent.getOptionValueSource(key) !== "cli" || child.getOptionValueSource(key) === "cli") continue;
-      const value = parent.getOptionValue(key);
-      child.setOptionValueWithSource(key, option.parseArg ? option.parseArg(String(value), undefined) : value, "cli");
-    }
-  });
   for (const [verb, legacy] of Object.entries(commands)) {
     const command = copies.commands.find(c => c.name() === legacy)!;
     command.configureHelp({ showGlobalOptions: false });
@@ -1481,6 +1455,24 @@ const mcp = program.command("mcp").description("Connect MCP clients or run the r
   });
 registerMcpCommands(mcp);
 registerEmailCommands(program, managementProjectClient, emailReadProjectClient, out);
+for (const group of program.commands) {
+  if (!Object.hasOwn(groups, group.name()) && group.name() !== "emails") continue;
+  // Legacy commands also act as groups, so Commander can consume shared
+  // options on the parent. Forward explicit values and apply the child's
+  // parser (export, for example, has a stricter page limit than list).
+  group.hook("preAction", (parent, child) => {
+    if (parent === child) return;
+    if (parent.getOptionValue("all") && !child.options.some(option => option.long === "--all")) {
+      throw new Error("--all is only supported on paginated reads.");
+    }
+    for (const option of child.options) {
+      const key = option.attributeName();
+      if (parent.getOptionValueSource(key) !== "cli" || child.getOptionValueSource(key) === "cli") continue;
+      const value = parent.getOptionValue(key);
+      child.setOptionValueWithSource(key, option.parseArg ? option.parseArg(String(value), undefined) : value, "cli");
+    }
+  });
+}
 registerAgentDefaults(program, out);
 // Flat aliases stay callable. Only released resource groups appear in root help.
 const hiddenRootCommands = new Set(["init", "logout", "widgets", "backstage"]);
