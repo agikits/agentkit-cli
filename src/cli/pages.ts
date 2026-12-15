@@ -15,7 +15,7 @@ export async function readPages<P extends Page>(
   const seen = new Set(cursor ? [cursor] : []);
   const data: unknown[] = [];
   let bytes = 0;
-  for (;;) {
+  for (let count = 1; ; count++) {
     const page = await fetchPage({ limit, cursor });
     const { pagination } = page;
     if (!Array.isArray(page.data) || typeof pagination?.hasMore !== "boolean") {
@@ -29,7 +29,7 @@ export async function readPages<P extends Page>(
     if (typeof cursor !== "string" || !cursor || seen.has(cursor)) {
       throw new Error("Missing or repeated pagination cursor while reading --all.");
     }
-    if (seen.size >= 10_000) throw new Error("Too many pages for --all. Increase --limit or page manually with --cursor.");
+    if (count >= 10_000) throw new Error("Too many pages for --all. Increase --limit or page manually with --cursor.");
     seen.add(cursor);
   }
 }

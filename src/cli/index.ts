@@ -1462,12 +1462,14 @@ for (const group of program.commands) {
   // parser (export, for example, has a stricter page limit than list).
   group.hook("preAction", (parent, child) => {
     if (parent === child) return;
-    if (parent.getOptionValue("all") && !child.options.some(option => option.long === "--all")) {
-      throw new Error("--all is only supported on paginated reads.");
-    }
-    for (const option of child.options) {
-      const key = option.attributeName();
+    for (const supplied of parent.options) {
+      const key = supplied.attributeName();
       if (parent.getOptionValueSource(key) !== "cli" || child.getOptionValueSource(key) === "cli") continue;
+      const option = child.options.find(candidate => candidate.attributeName() === key);
+      if (!option) {
+        if (key === "json") continue; // Also available globally.
+        throw new Error(`${supplied.long} is not supported by ${child.name()}.`);
+      }
       const value = parent.getOptionValue(key);
       child.setOptionValueWithSource(key, option.parseArg ? option.parseArg(String(value), undefined) : value, "cli");
     }

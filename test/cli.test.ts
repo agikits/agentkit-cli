@@ -925,6 +925,17 @@ describe("automatic paging", () => {
       ["start", "next +"].map(cursor => ({ ...filters, limit: "1", cursor })));
   });
 
+  it.each([
+    { args: ["conversations", "export", AGENT], filter: "--user", value: "demo" },
+    { args: ["conversations", "messages", AGENT, "conv"], filter: "--source", value: "widget" },
+    { args: ["emails", "drafts", "list", AGENT], filter: "--status", value: "discarded" },
+  ])("rejects unsupported $filter before fetching unfiltered data", async ({ args, filter, value }) => {
+    const result = await bin([...args, filter, value, "--all", "--key", "test-key"]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(filter);
+    expect(requests).toHaveLength(0);
+  });
+
   it("rejects --all on a non-list subcommand before sending a request", async () => {
     const result = await bin(["agents", "create", "--name", "example", "--all", "--key", "test-key"]);
     expect(result.code).toBe(1);
