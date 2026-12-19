@@ -14244,6 +14244,9 @@
           "dailyConversations": {
             "type": "boolean"
           },
+          "newLeads": {
+            "type": "boolean"
+          },
           "dailyEmails": {
             "type": "boolean"
           },
@@ -14258,6 +14261,9 @@
         "minProperties": 1,
         "properties": {
           "dailyConversations": {
+            "type": "boolean"
+          },
+          "newLeads": {
             "type": "boolean"
           },
           "dailyEmails": {
@@ -14715,6 +14721,19 @@
             "default": false
           },
           "notFollowerReply": {
+            "type": "string"
+          },
+          "askEmailEnabled": {
+            "type": "boolean",
+            "default": false
+          },
+          "askEmailPrompt": {
+            "type": "string"
+          },
+          "askEmailRetryMessage": {
+            "type": "string"
+          },
+          "askEmailConfirmMessage": {
             "type": "string"
           },
           "noClickFollowUpEnabled": {

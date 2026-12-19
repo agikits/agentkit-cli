@@ -3358,11 +3358,13 @@ export interface components {
         };
         NotificationSettings: {
             dailyConversations?: boolean;
+            newLeads?: boolean;
             dailyEmails?: boolean;
             quotaAlerts?: boolean;
         };
         UpdateNotificationSettingsRequest: {
             dailyConversations?: boolean;
+            newLeads?: boolean;
             dailyEmails?: boolean;
             quotaAlerts?: boolean;
         };
@@ -3480,6 +3482,11 @@ export interface components {
             /** @default false */
             requireFollow: boolean;
             notFollowerReply?: string;
+            /** @default false */
+            askEmailEnabled: boolean;
+            askEmailPrompt?: string;
+            askEmailRetryMessage?: string;
+            askEmailConfirmMessage?: string;
             /** @default false */
             noClickFollowUpEnabled: boolean;
             noClickFollowUpMessage?: string;
