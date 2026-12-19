@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { AgentkitClient } from "../src/sdk/client.js";
-import type { ChatResult, SecurityUpdate, CreateContactRequest, UrlSourceJob, Contact } from "../src/sdk/types.js";
+import type { RespondToDmsConfig, ChatResult, SecurityUpdate, CreateContactRequest, UrlSourceJob, Contact } from "../src/sdk/types.js";
 import { discardedEmail, emailThread } from "./fixtures/email.js";
 const spec = JSON.parse(fs.readFileSync("contracts/openapi.json", "utf8"));
 const coverage: { operationId: string; method: string; path: string; sdk: keyof AgentkitClient | null }[] = JSON.parse(fs.readFileSync("contracts/coverage.json", "utf8"));
@@ -21,6 +21,19 @@ const urlJob = { jobId: 123, isRetrain: false } satisfies UrlSourceJob;
 const savedContact = { id: "00000000-0000-4000-8000-000000000001", externalId: "demo", name: null, email: null, phone: null, customAttributes: { tier: "test" }, createdAt: 1, updatedAt: 1, lastSeenAt: null } satisfies Contact;
 
 describe("pinned API compatibility", () => {
+  it("accepts legacy and ordered Instagram DM configurations", () => {
+    valid("RespondToDmsConfig", {
+      mode: "keywords", keywords: "guide", message: "Here it is", links: [],
+    } satisfies RespondToDmsConfig);
+    valid("RespondToDmsConfig", {
+      mode: "rules",
+      rules: [
+        { id: "guide", trigger: "keywords", keywords: "guide", message: "Here it is", links: [] },
+        { id: "price", trigger: "intent", name: "Pricing", description: "Asks about cost", message: "Ten euros", links: [] },
+      ],
+      fallback: "ai",
+    } satisfies RespondToDmsConfig);
+  });
   it("validates the browser sign-in and scoped credential contracts", () => {
     const id = "00000000-0000-4000-8000-000000000001";
     const deviceCode = "x".repeat(43);
