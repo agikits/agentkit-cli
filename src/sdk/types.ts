@@ -46,6 +46,7 @@ export type { EmailThreadList, EmailThreadSummary, EmailThreadDetail, EmailDraft
 export type ToolResultRequest = Schemas["ToolResultRequest"];
 export type InstagramLink = Schemas["InstagramLink"];
 export type InstagramIntentRow = Schemas["InstagramIntent"];
+export type InstagramDmRule = Schemas["InstagramDmRule"];
 export type RespondToDmsConfig = Schemas["RespondToDmsConfig"];
 export type CommentToDmConfig = Schemas["CommentToDmConfig"];
 export type StoryLeadsConfig = Schemas["StoryLeadsConfig"];
