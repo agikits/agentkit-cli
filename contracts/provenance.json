@@ -1,8 +1,8 @@
 {
-  "productCommit": "7fdc8f3f25191df7b524fd003c4a8ececda358d6",
+  "productCommit": "e42e981eded16b9715aaaea9cf38e891ae49f5f5",
   "source": "apps/chatbots/app/api/v2/_lib/openapi/spec.ts",
-  "sha256": "41f2bb8621ba526dc67d8de6b0bed21733eb713fd9bb93683edc125c7df14452",
-  "deploymentStatus": "schema-observed",
+  "sha256": "8bb28534caaff8e97e55d45e3c3d8aef838012d87beeabc3003d245d07fa6c75",
+  "deploymentStatus": "pending",
   "liveBaseline": {
     "path": "deployed-openapi.json",
     "sha256": "41f2bb8621ba526dc67d8de6b0bed21733eb713fd9bb93683edc125c7df14452"

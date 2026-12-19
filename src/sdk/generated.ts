@@ -3401,32 +3401,67 @@ export interface components {
             name: string;
             description: string;
         };
+        InstagramDmRule: {
+            /** @description Unique within the automation. Keep stable across edits and reordering. */
+            id: string;
+            /** @enum {string} */
+            trigger: "keywords" | "intent";
+            /** @description Comma-separated whole words or phrases. */
+            keywords?: string;
+            /** @description Unique intent name, up to 80 characters. */
+            name?: string;
+            /** @description Describe the intent in up to 300 characters. */
+            description?: string;
+            /** @description Up to 1,000 bytes and at most 640 characters with buttons. */
+            message: string;
+            /** @description Up to three buttons for live rules. */
+            links: components["schemas"]["InstagramLink"][];
+        } & ({
+            /** @constant */
+            trigger: "keywords";
+            keywords: string;
+        } | {
+            /** @constant */
+            trigger: "intent";
+            name: string;
+            description: string;
+        });
         RespondToDmsConfig: {
+            /** @enum {string} */
+            mode: "all" | "keywords" | "rules";
+            /** @description First match wins in rules mode. Derived from shared fields in legacy keywords mode. */
+            rules?: components["schemas"]["InstagramDmRule"][];
+            /**
+             * @description Unmatched DMs in rules mode default to ai. Scripted requires fallbackMessage.
+             * @enum {string}
+             */
+            fallback?: "ai" | "scripted" | "none";
+            keywords?: string;
+            message?: string;
+            links?: components["schemas"]["InstagramLink"][];
+            intentsEnabled?: boolean;
+            intents?: components["schemas"]["InstagramIntent"][];
+            fallbackEnabled?: boolean;
+            fallbackMessage?: string;
+            followUpEnabled?: boolean;
+            followUpMessage?: string;
+            requireFollow?: boolean;
+            notFollowerReply?: string;
+            askEmailEnabled?: boolean;
+            askEmailPrompt?: string;
+            askEmailRetryMessage?: string;
+            askEmailConfirmMessage?: string;
+        } & ({
             /** @enum {string} */
             mode: "all" | "keywords";
             keywords: string;
             message: string;
             links: components["schemas"]["InstagramLink"][];
-            /** @default false */
-            intentsEnabled: boolean;
-            /** @default [] */
-            intents: components["schemas"]["InstagramIntent"][];
-            /** @default false */
-            fallbackEnabled: boolean;
-            /** @default  */
-            fallbackMessage: string;
-            /** @default false */
-            followUpEnabled: boolean;
-            followUpMessage?: string;
-            /** @default false */
-            requireFollow: boolean;
-            notFollowerReply?: string;
-            /** @default false */
-            askEmailEnabled: boolean;
-            askEmailPrompt?: string;
-            askEmailRetryMessage?: string;
-            askEmailConfirmMessage?: string;
-        };
+        } | {
+            /** @constant */
+            mode: "rules";
+            rules: components["schemas"]["InstagramDmRule"][];
+        });
         CommentToDmConfig: {
             /** @enum {string} */
             postScope: "specific" | "any" | "next";

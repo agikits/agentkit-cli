@@ -14426,22 +14426,166 @@
           }
         }
       },
+      "InstagramDmRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "trigger",
+          "message",
+          "links"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "Unique within the automation. Keep stable across edits and reordering."
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "keywords",
+              "intent"
+            ]
+          },
+          "keywords": {
+            "type": "string",
+            "description": "Comma-separated whole words or phrases."
+          },
+          "name": {
+            "type": "string",
+            "description": "Unique intent name, up to 80 characters."
+          },
+          "description": {
+            "type": "string",
+            "description": "Describe the intent in up to 300 characters."
+          },
+          "message": {
+            "type": "string",
+            "description": "Up to 1,000 bytes and at most 640 characters with buttons."
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstagramLink"
+            },
+            "description": "Up to three buttons for live rules."
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "trigger": {
+                "const": "keywords"
+              },
+              "keywords": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "trigger",
+              "keywords"
+            ]
+          },
+          {
+            "properties": {
+              "trigger": {
+                "const": "intent"
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "trigger",
+              "name",
+              "description"
+            ]
+          }
+        ]
+      },
       "RespondToDmsConfig": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "mode",
-          "keywords",
-          "message",
-          "links"
+          "mode"
+        ],
+        "oneOf": [
+          {
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "keywords"
+                ]
+              },
+              "keywords": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/InstagramLink"
+                }
+              }
+            },
+            "required": [
+              "mode",
+              "keywords",
+              "message",
+              "links"
+            ]
+          },
+          {
+            "properties": {
+              "mode": {
+                "const": "rules"
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/InstagramDmRule"
+                }
+              }
+            },
+            "required": [
+              "mode",
+              "rules"
+            ]
+          }
         ],
         "properties": {
           "mode": {
             "type": "string",
             "enum": [
               "all",
-              "keywords"
+              "keywords",
+              "rules"
             ]
+          },
+          "rules": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/InstagramDmRule"
+            },
+            "description": "First match wins in rules mode. Derived from shared fields in legacy keywords mode."
+          },
+          "fallback": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "scripted",
+              "none"
+            ],
+            "description": "Unmatched DMs in rules mode default to ai. Scripted requires fallbackMessage."
           },
           "keywords": {
             "type": "string"
@@ -14456,42 +14600,35 @@
             }
           },
           "intentsEnabled": {
-            "type": "boolean",
-            "default": false
+            "type": "boolean"
           },
           "intents": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InstagramIntent"
-            },
-            "default": []
+            }
           },
           "fallbackEnabled": {
-            "type": "boolean",
-            "default": false
+            "type": "boolean"
           },
           "fallbackMessage": {
             "type": "string",
-            "maxLength": 1000,
-            "default": ""
+            "maxLength": 1000
           },
           "followUpEnabled": {
-            "type": "boolean",
-            "default": false
+            "type": "boolean"
           },
           "followUpMessage": {
             "type": "string"
           },
           "requireFollow": {
-            "type": "boolean",
-            "default": false
+            "type": "boolean"
           },
           "notFollowerReply": {
             "type": "string"
           },
           "askEmailEnabled": {
-            "type": "boolean",
-            "default": false
+            "type": "boolean"
           },
           "askEmailPrompt": {
             "type": "string"
